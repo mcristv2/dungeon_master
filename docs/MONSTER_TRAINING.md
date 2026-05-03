@@ -1,5 +1,8 @@
 # Monster engine — separable training data
 
+To import PDFs from `data/originals/` into chunk files this engine can read, run the pipeline in
+[ORIGINALS_INGEST.md](ORIGINALS_INGEST.md) and `scripts/apply_derived_corpora.py`.
+
 `dungeon_master.monster_engine.MonsterEngine` loads text from:
 
 - `data/monsters/corpus/` — prose, example stat blocks, ecology tables

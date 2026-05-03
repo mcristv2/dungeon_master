@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from dungeon_master.corpus import load_corpus_chunks_from_roots, select_context
 from dungeon_master.dice import DiceError, roll
 from dungeon_master.tts import TTSProcessor
 
@@ -28,6 +29,8 @@ class DungeonMasterAgent:
         tts: TTSProcessor | None = None,
         game_system: str = "adnd2e",
         rules_mode: str = "balanced",
+        lore_corpus_dirs: list[Path] | None = None,
+        lore_context_chars: int = 6000,
     ) -> None:
         self.client = client
         self.personality = personality
@@ -35,6 +38,9 @@ class DungeonMasterAgent:
         self.tts = tts
         self.game_system = game_system
         self.rules_mode = rules_mode
+        self.lore_corpus_dirs = [Path(p).resolve() for p in (lore_corpus_dirs or [])]
+        self.lore_context_chars = lore_context_chars
+        self._lore_chunks: list[tuple[str, str]] | None = None
 
     def _dm_system_prompt(self) -> str:
         tone = self.personality.get("tone", "warm, fair, slightly dramatic")
@@ -59,6 +65,13 @@ If asked for a strict rules citation and you are unsure, say you will consult re
 
 Keep responses focused; offer clear prompts when you need player intent."""
 
+    def _lore_context(self, query: str) -> str:
+        if not self.lore_corpus_dirs:
+            return ""
+        if self._lore_chunks is None:
+            self._lore_chunks = load_corpus_chunks_from_roots(self.lore_corpus_dirs)
+        return select_context(query, self._lore_chunks, max_chars=self.lore_context_chars)
+
     def narrate(
         self,
         player_message: str,
@@ -72,9 +85,14 @@ Keep responses focused; offer clear prompts when you need player intent."""
             parts.insert(0, f"Session context:\n{session_context}")
         user = "\n\n".join(parts)
 
+        system = self._dm_system_prompt()
+        lore = self._lore_context(player_message)
+        if lore.strip():
+            system += f"\n\nSETTING / ADVENTURE LORE (retrieved excerpts):\n{lore}\n"
+
         text = self.client.chat(
             [{"role": "user", "content": user}],
-            system=self._dm_system_prompt(),
+            system=system,
             temperature=0.75,
         ).strip()
 

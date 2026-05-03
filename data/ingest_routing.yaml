@@ -1,0 +1,35 @@
+# Routing: first matching rule wins (path is relative to data/originals, forward slashes, lowercased for checks).
+# Agents: where chunk files are mirrored under data/derived/by_agent/<agent>/<game_system>/
+#   rules      — mechanics / procedures (RulesEngine: data/rules/<game_system>/ after sync)
+#   monsters   — stat blocks, ecologies (MonsterEngine corpus after sync)
+#   npcs       — tables and advice useful to NPCGenerator
+#   dm_lore    — setting, adventure, boxed text (data/dm_lore/<game_system>/ after sync)
+#
+# Optional agent shards (large libraries): set agent to rules:combat and it becomes folder rules_combat
+
+path_rules:
+  - contains: "monster manual"
+    agents: [monsters, rules]
+    game_system: dnd5e
+  - contains: "dmg"
+    agents: [rules, dm_lore]
+    game_system: dnd5e
+  - contains: "dungeon master"
+    agents: [rules, dm_lore]
+    game_system: dnd5e
+  - contains: "3.5"
+    game_system: dnd35
+  - contains: "3.5e"
+    game_system: dnd35
+  - contains: "5e"
+    game_system: dnd5e
+  - contains: "dandd 5e"
+    game_system: dnd5e
+  - contains: "rifts"
+    game_system: rifts
+  - contains: "ad&d"
+    game_system: adnd2e
+
+default:
+  agents: [rules, dm_lore]
+  game_system: null

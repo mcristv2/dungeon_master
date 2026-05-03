@@ -18,6 +18,18 @@ def iter_corpus_files(root: Path, suffixes: tuple[str, ...] = (".md", ".txt")) -
     return out
 
 
+def load_corpus_chunks_from_roots(roots: list[Path]) -> list[tuple[str, str]]:
+    """Merge several corpus directories (labels are ``root::relpath``)."""
+    out: list[tuple[str, str]] = []
+    for root in roots:
+        if not root.is_dir():
+            continue
+        prefix = root.resolve().as_posix()
+        for label, body in load_corpus_chunks(root):
+            out.append((f"{prefix}::{label}", body))
+    return out
+
+
 def load_corpus_chunks(root: Path) -> list[tuple[str, str]]:
     """
     Return ``(source_label, text)`` for each file. ``source_label`` is a path relative to root.

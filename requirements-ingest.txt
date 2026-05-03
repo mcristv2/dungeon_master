@@ -1,0 +1,5 @@
+# Optional: parse PDFs/EPUBs under data/originals into data/derived (install when ingesting).
+-r requirements.txt
+PyMuPDF>=1.24.0,<2
+ebooklib>=0.18,<0.20
+beautifulsoup4>=4.12,<5

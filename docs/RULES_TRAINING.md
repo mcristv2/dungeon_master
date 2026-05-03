@@ -1,5 +1,7 @@
 # Training the rules assistant (data-only path)
 
+For bulk imports from PDFs under `data/originals/`, see [ORIGINALS_INGEST.md](ORIGINALS_INGEST.md).
+
 The **rules engine** (`dungeon_master.rules_engine.RulesEngine`) never embeds rule text in Python.
 It reads markdown and `.txt` files from disk and passes retrieved excerpts to the model (or returns
 them verbatim if no LLM is configured).

@@ -8,3 +8,9 @@ dist/
 build/
 saves/**/*.wav
 *.wav
+
+# Licensed / private source books (never commit). Ingest reads only; output goes to data/derived/.
+data/originals/
+
+# Generated excerpts and images from originals (copyright). Regenerate locally with scripts/ingest_originals.py
+data/derived/
