@@ -1,0 +1,92 @@
+{
+  "version": 1,
+  "updated_at": "2026-05-03T19:34:41Z",
+  "dm": {
+    "tone": "cinematic, clear stakes",
+    "verbal_tics": "present tense; vivid sensory detail",
+    "pacing": "short beats; keep math legible",
+    "rules_mode": "balanced",
+    "tts_delivery_cues": "crisp for combat calls",
+    "ollama_model": "",
+    "ollama_base_url": "",
+    "num_predict": 256
+  },
+  "game": {
+    "system": "adnd2e",
+    "campaign_name": "New Campaign",
+    "campaign_id": "camp_16739310b2",
+    "worldbooks": {
+      "include_dm_lore": true,
+      "include_rules_corpus": true,
+      "selected_paths": [],
+      "extra_notes": ""
+    }
+  },
+  "npc": {
+    "accent_template": "neutral, intelligible",
+    "personality_template": "professional, curious",
+    "samples": []
+  },
+  "party": [],
+  "catalog": [
+    {
+      "id": "gear_torch",
+      "name": "Torch (6)",
+      "price_gp": 1,
+      "category": "adventuring",
+      "description": "Wax-dipped; burns about an hour each."
+    },
+    {
+      "id": "gear_rations",
+      "name": "Rations (1 day)",
+      "price_gp": 5,
+      "category": "supplies",
+      "description": "Jerky, hardtack, and a pinch of salt."
+    },
+    {
+      "id": "gear_rope",
+      "name": "Hempen rope (50 ft)",
+      "price_gp": 1,
+      "category": "adventuring",
+      "description": "Coarse but reliable."
+    },
+    {
+      "id": "arm_leather",
+      "name": "Leather armor",
+      "price_gp": 10,
+      "category": "armor",
+      "description": "Supple, oiled; fits most medium humanoids."
+    },
+    {
+      "id": "wpn_shortsword",
+      "name": "Shortsword",
+      "price_gp": 10,
+      "category": "weapons",
+      "description": "Balanced blade; common mercenary kit."
+    },
+    {
+      "id": "misc_antitoxin",
+      "name": "Antitoxin vial",
+      "price_gp": 50,
+      "category": "consumables",
+      "description": "Grants advantage on poison saves for one hour (table rule)."
+    },
+    {
+      "id": "rifts_canteen",
+      "name": "Environmental canteen",
+      "price_credits": 40,
+      "price_gp": 0,
+      "category": "tech",
+      "description": "Rifts-style field gear; filters most particulates."
+    }
+  ],
+  "shopkeeper": {
+    "name": "Mara Copperpot",
+    "tagline": "Pays fair coin for odd relics—if you can haggle.",
+    "buy_rate_min": 0.35,
+    "buy_rate_max": 0.58,
+    "barter_step": 0.04,
+    "current_buy_rate": 0.4,
+    "charm_bonus": 0.0
+  }
+}

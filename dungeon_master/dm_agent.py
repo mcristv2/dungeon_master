@@ -5,7 +5,11 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from dungeon_master.corpus import load_corpus_chunks_from_roots, select_context
+from dungeon_master.corpus import (
+    load_corpus_chunks_from_roots,
+    load_corpus_chunks_sampled,
+    select_context,
+)
 from dungeon_master.dice import DiceError, roll
 from dungeon_master.tts import TTSProcessor
 
@@ -31,6 +35,7 @@ class DungeonMasterAgent:
         rules_mode: str = "balanced",
         lore_corpus_dirs: list[Path] | None = None,
         lore_context_chars: int = 6000,
+        lore_sample_max_files: int | None = None,
     ) -> None:
         self.client = client
         self.personality = personality
@@ -40,6 +45,7 @@ class DungeonMasterAgent:
         self.rules_mode = rules_mode
         self.lore_corpus_dirs = [Path(p).resolve() for p in (lore_corpus_dirs or [])]
         self.lore_context_chars = lore_context_chars
+        self.lore_sample_max_files = lore_sample_max_files
         self._lore_chunks: list[tuple[str, str]] | None = None
 
     def _dm_system_prompt(self) -> str:
@@ -69,17 +75,24 @@ Keep responses focused; offer clear prompts when you need player intent."""
         if not self.lore_corpus_dirs:
             return ""
         if self._lore_chunks is None:
-            self._lore_chunks = load_corpus_chunks_from_roots(self.lore_corpus_dirs)
+            if self.lore_sample_max_files:
+                n = max(1, len(self.lore_corpus_dirs))
+                per = max(4, self.lore_sample_max_files // n)
+                acc: list[tuple[str, str]] = []
+                for d in self.lore_corpus_dirs:
+                    acc.extend(load_corpus_chunks_sampled(d, max_files=per))
+                self._lore_chunks = acc
+            else:
+                self._lore_chunks = load_corpus_chunks_from_roots(self.lore_corpus_dirs)
         return select_context(query, self._lore_chunks, max_chars=self.lore_context_chars)
 
-    def narrate(
+    def narrate_prompts(
         self,
         player_message: str,
         *,
         session_context: str = "",
-        speak: bool = False,
-    ) -> tuple[str, Path | None]:
-        """Main DM reply. Set ``speak`` to push narration through TTS using ``dm_tts_voice_id``."""
+    ) -> tuple[str, str]:
+        """Build ``(system, user)`` exactly as :meth:`narrate` sends to the LLM."""
         parts = [player_message.strip()]
         if session_context.strip():
             parts.insert(0, f"Session context:\n{session_context}")
@@ -89,6 +102,20 @@ Keep responses focused; offer clear prompts when you need player intent."""
         lore = self._lore_context(player_message)
         if lore.strip():
             system += f"\n\nSETTING / ADVENTURE LORE (retrieved excerpts):\n{lore}\n"
+        return system, user
+
+    def narrate(
+        self,
+        player_message: str,
+        *,
+        session_context: str = "",
+        speak: bool = False,
+    ) -> tuple[str, Path | None]:
+        """Main DM reply. Set ``speak`` to push narration through TTS using ``dm_tts_voice_id``."""
+        system, user = self.narrate_prompts(
+            player_message,
+            session_context=session_context,
+        )
 
         text = self.client.chat(
             [{"role": "user", "content": user}],

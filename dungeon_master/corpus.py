@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import random
 import re
 from pathlib import Path
 from typing import Iterable
@@ -16,6 +17,37 @@ def iter_corpus_files(root: Path, suffixes: tuple[str, ...] = (".md", ".txt")) -
         if p.is_file() and p.suffix.lower() in suffixes:
             out.append(p)
     return out
+
+
+def load_corpus_chunks_sampled(
+    root: Path,
+    *,
+    max_files: int = 40,
+    max_chars_per_file: int = 2500,
+    rng: random.Random | None = None,
+) -> list[tuple[str, str]]:
+    """
+    Load up to ``max_files`` corpus entries (uniform sample) for interactive use when a tree is huge.
+    Each file body is truncated to ``max_chars_per_file`` so one derived book chunk cannot blow context.
+    """
+    files = iter_corpus_files(root)
+    r = rng or random.Random()
+    if len(files) <= max_files:
+        picked = files
+    else:
+        picked = sorted(r.sample(files, max_files))
+    chunks: list[tuple[str, str]] = []
+    cap = max(500, max_chars_per_file)
+    for path in picked:
+        rel = path.relative_to(root).as_posix()
+        try:
+            text = path.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        if len(text) > cap:
+            text = text[:cap] + "\n… [truncated]"
+        chunks.append((rel, text))
+    return chunks
 
 
 def load_corpus_chunks_from_roots(roots: list[Path]) -> list[tuple[str, str]]:

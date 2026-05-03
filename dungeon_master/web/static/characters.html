@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Player characters</title>
+    <link rel="stylesheet" href="/static/css/style.css" />
+  </head>
+  <body>
+    <header class="top">
+      <h1>Player characters</h1>
+    </header>
+    <nav class="tabs">
+      <a href="/">Home</a>
+      <a href="/dm">DM</a>
+      <a href="/rules">Rules &amp; world</a>
+      <a href="/npcs">NPCs</a>
+      <a href="/characters">Characters</a>
+      <a href="/store">Store</a>
+      <a href="/shopkeeper">Shopkeeper</a>
+      <a href="/gallery">Source art</a>
+    </nav>
+    <main>
+      <div class="card">
+        <h2>New character</h2>
+        <div class="row">
+          <div>
+            <label>Name</label>
+            <input type="text" id="pc_name" />
+          </div>
+          <div>
+            <label>Concept / summary</label>
+            <input type="text" id="pc_concept" />
+          </div>
+          <div>
+            <label>Game system</label>
+            <select id="pc_gs">
+              <option value="adnd2e">adnd2e</option>
+              <option value="rifts">rifts</option>
+              <option value="dnd5e">dnd5e</option>
+            </select>
+          </div>
+        </div>
+        <button type="button" id="add_pc">Add PC</button>
+      </div>
+      <div class="card">
+        <h2>Party</h2>
+        <label>Select PC to edit</label>
+        <select id="pc_pick"></select>
+        <label>Player label (real name)</label>
+        <input type="text" id="player_label" />
+        <label>Sheet JSON (stats, wallet, inventory, extensions)</label>
+        <textarea id="sheet_json"></textarea>
+        <button type="button" id="save_pc">Apply sheet patch</button>
+        <button type="button" class="secondary" id="del_pc">Delete PC</button>
+      </div>
+      <div id="st" class="status"></div>
+    </main>
+    <script src="/static/app.js"></script>
+    <script>
+      let partyCache = [];
+
+      async function refreshPick() {
+        const s = await loadSession();
+        partyCache = s.party || [];
+        const sel = document.getElementById("pc_pick");
+        sel.innerHTML = "";
+        for (const p of partyCache) {
+          const o = document.createElement("option");
+          o.value = p.character_id;
+          o.textContent = p.name + " (" + p.character_id + ")";
+          sel.appendChild(o);
+        }
+        loadOne();
+      }
+
+      function loadOne() {
+        const id = document.getElementById("pc_pick").value;
+        const p = partyCache.find((x) => x.character_id === id);
+        if (!p) {
+          document.getElementById("sheet_json").value = "";
+          return;
+        }
+        document.getElementById("player_label").value = p.player_label || "";
+        document.getElementById("sheet_json").value = JSON.stringify(p.sheet || {}, null, 2);
+      }
+
+      document.getElementById("pc_pick").onchange = loadOne;
+
+      document.getElementById("add_pc").onclick = async () => {
+        try {
+          await apiPost("/api/party/add", {
+            name: document.getElementById("pc_name").value,
+            concept: document.getElementById("pc_concept").value,
+            game_system: document.getElementById("pc_gs").value,
+          });
+          document.getElementById("pc_name").value = "";
+          document.getElementById("pc_concept").value = "";
+          await refreshPick();
+          setStatus(document.getElementById("st"), "PC added.", true);
+        } catch (e) {
+          setStatus(document.getElementById("st"), String(e), false);
+        }
+      };
+
+      document.getElementById("save_pc").onclick = async () => {
+        try {
+          const id = document.getElementById("pc_pick").value;
+          let sheet;
+          try {
+            sheet = JSON.parse(document.getElementById("sheet_json").value || "{}");
+          } catch {
+            throw new Error("Invalid JSON in sheet");
+          }
+          await apiPatch("/api/party/pc", {
+            character_id: id,
+            patch: {
+              player_label: document.getElementById("player_label").value,
+              sheet: sheet,
+            },
+          });
+          await refreshPick();
+          setStatus(document.getElementById("st"), "PC updated.", true);
+        } catch (e) {
+          setStatus(document.getElementById("st"), String(e), false);
+        }
+      };
+
+      document.getElementById("del_pc").onclick = async () => {
+        const id = document.getElementById("pc_pick").value;
+        if (!confirm("Delete " + id + "?")) return;
+        try {
+          await apiDelete("/api/party/pc/" + encodeURIComponent(id));
+          await refreshPick();
+          setStatus(document.getElementById("st"), "Deleted.", true);
+        } catch (e) {
+          setStatus(document.getElementById("st"), String(e), false);
+        }
+      };
+
+      refreshPick().catch((e) => setStatus(document.getElementById("st"), String(e), false));
+    </script>
+  </body>
+</html>

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dungeon Master Studio</title>
+    <link rel="stylesheet" href="/static/css/style.css" />
+  </head>
+  <body>
+    <header class="top">
+      <h1>Dungeon Master Studio</h1>
+      <span id="sess-time" class="status"></span>
+    </header>
+    <nav class="tabs">
+      <a href="/">Home</a>
+      <a href="/dm">DM</a>
+      <a href="/rules">Rules &amp; world</a>
+      <a href="/npcs">NPCs</a>
+      <a href="/characters">Characters</a>
+      <a href="/store">Store</a>
+      <a href="/shopkeeper">Shopkeeper</a>
+      <a href="/gallery">Source art</a>
+    </nav>
+    <main>
+      <p class="status">
+        Local-only tool: session is saved to <code>saves/web_session.json</code>. Use the cards
+        below to configure your game, party, economy hooks, and NPC templates before (or during) a
+        session with your agentic / Ollama flows.
+      </p>
+      <div class="grid-cards">
+        <a class="card-link" href="/dm">
+          <strong>Dungeon Master</strong>
+          Tone, pacing, rules mode, and optional Ollama hints for your DM agent.
+        </a>
+        <a class="card-link" href="/rules">
+          <strong>Rules &amp; worldbooks</strong>
+          AD&amp;D 2e, Rifts, D&amp;D 5e-style slug; toggle corpora discovered under <code>data/</code>.
+        </a>
+        <a class="card-link" href="/npcs">
+          <strong>NPC lab</strong>
+          Default voice/personality templates and quick sample NPC records.
+        </a>
+        <a class="card-link" href="/characters">
+          <strong>Player characters</strong>
+          Create PCs, edit wallets, inventory JSON-shaped sheets.
+        </a>
+        <a class="card-link" href="/store">
+          <strong>General store</strong>
+          Spend gp or credits; items append to the selected PC inventory.
+        </a>
+        <a class="card-link" href="/shopkeeper">
+          <strong>Shopkeeper &amp; barter</strong>
+          Sell treasure from inventory; haggle with deterministic rate mechanics.
+        </a>
+        <a class="card-link" href="/gallery">
+          <strong>Source materials gallery</strong>
+          PDFs, sheets, and images from <code>data/originals</code> (embedded in the browser).
+        </a>
+      </div>
+    </main>
+    <script src="/static/app.js"></script>
+    <script>
+      loadSession()
+        .then((s) => {
+          document.getElementById("sess-time").textContent =
+            "Last saved: " + (s.updated_at || "?");
+        })
+        .catch(() => {});
+    </script>
+  </body>
+</html>

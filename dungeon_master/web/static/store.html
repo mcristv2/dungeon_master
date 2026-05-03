@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>General store</title>
+    <link rel="stylesheet" href="/static/css/style.css" />
+  </head>
+  <body>
+    <header class="top">
+      <h1>General store</h1>
+    </header>
+    <nav class="tabs">
+      <a href="/">Home</a>
+      <a href="/dm">DM</a>
+      <a href="/rules">Rules &amp; world</a>
+      <a href="/npcs">NPCs</a>
+      <a href="/characters">Characters</a>
+      <a href="/store">Store</a>
+      <a href="/shopkeeper">Shopkeeper</a>
+      <a href="/gallery">Source art</a>
+    </nav>
+    <main>
+      <div class="card">
+        <h2>Buyer</h2>
+        <label>Character</label>
+        <select id="pc_pick"></select>
+        <p id="wallet" class="status"></p>
+      </div>
+      <div class="card">
+        <h2>Catalog</h2>
+        <p class="status">
+          Prices use <strong>gp</strong> for fantasy games; <strong>credits</strong> for Rifts-tagged
+          items when your campaign system is <code>rifts</code>.
+        </p>
+        <table id="cat">
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Price</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div id="st" class="status"></div>
+    </main>
+    <script src="/static/app.js"></script>
+    <script>
+      async function refresh() {
+        const s = await loadSession();
+        const sel = document.getElementById("pc_pick");
+        sel.innerHTML = "";
+        for (const p of s.party || []) {
+          const o = document.createElement("option");
+          o.value = p.character_id;
+          o.textContent = p.name;
+          sel.appendChild(o);
+        }
+        const tb = document.querySelector("#cat tbody");
+        tb.innerHTML = "";
+        for (const it of s.catalog || []) {
+          const tr = document.createElement("tr");
+          const price =
+            (s.game && s.game.system) === "rifts" && it.price_credits
+              ? it.price_credits + " cr"
+              : (it.price_gp || 0) + " gp";
+          tr.innerHTML =
+            "<td>" +
+            it.name +
+            "<br/><span class='status'>" +
+            (it.description || "") +
+            "</span></td><td>" +
+            price +
+            '</td><td><button data-id="' +
+            it.id +
+            '">Buy 1</button></td>';
+          tb.appendChild(tr);
+        }
+        tb.querySelectorAll("button[data-id]").forEach((b) => {
+          b.onclick = async () => {
+            try {
+              const cid = document.getElementById("pc_pick").value;
+              await apiPost("/api/shop/purchase", {
+                character_id: cid,
+                item_id: b.getAttribute("data-id"),
+                quantity: 1,
+              });
+              setStatus(document.getElementById("st"), "Purchased.", true);
+              await showWallet();
+            } catch (e) {
+              setStatus(document.getElementById("st"), String(e), false);
+            }
+          };
+        });
+        await showWallet();
+      }
+
+      async function showWallet() {
+        const s = await loadSession();
+        const id = document.getElementById("pc_pick").value;
+        const p = (s.party || []).find((x) => x.character_id === id);
+        const w = (p && p.sheet && p.sheet.extensions && p.sheet.extensions.wallet) || {};
+        document.getElementById("wallet").textContent =
+          "Wallet: " + (w.gp ?? 0) + " gp · " + (w.credits ?? 0) + " credits";
+      }
+
+      document.getElementById("pc_pick").onchange = () => showWallet().catch(() => {});
+      refresh().catch((e) => setStatus(document.getElementById("st"), String(e), false));
+    </script>
+  </body>
+</html>

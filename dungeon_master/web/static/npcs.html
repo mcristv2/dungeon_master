@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>NPC lab</title>
+    <link rel="stylesheet" href="/static/css/style.css" />
+  </head>
+  <body>
+    <header class="top">
+      <h1>NPC tuning &amp; samples</h1>
+    </header>
+    <nav class="tabs">
+      <a href="/">Home</a>
+      <a href="/dm">DM</a>
+      <a href="/rules">Rules &amp; world</a>
+      <a href="/npcs">NPCs</a>
+      <a href="/characters">Characters</a>
+      <a href="/store">Store</a>
+      <a href="/shopkeeper">Shopkeeper</a>
+      <a href="/gallery">Source art</a>
+    </nav>
+    <main>
+      <div class="card">
+        <h2>Default templates (new samples)</h2>
+        <label>Accent / dialect direction</label>
+        <input type="text" id="accent_template" />
+        <label>Personality cues</label>
+        <input type="text" id="personality_template" />
+        <button type="button" id="save_tpl">Save templates</button>
+      </div>
+      <div class="card">
+        <h2>Create sample NPC</h2>
+        <div class="row">
+          <div>
+            <label>Name</label>
+            <input type="text" id="npc_name" placeholder="Griselda" />
+          </div>
+          <div>
+            <label>Role / hook</label>
+            <input type="text" id="npc_role" placeholder="innkeeper, ex-guild" />
+          </div>
+          <div>
+            <label>Game system</label>
+            <select id="npc_gs">
+              <option value="adnd2e">adnd2e</option>
+              <option value="rifts">rifts</option>
+              <option value="dnd5e">dnd5e</option>
+            </select>
+          </div>
+        </div>
+        <button type="button" id="add_npc">Add to sample roster</button>
+      </div>
+      <div class="card">
+        <h2>Sample roster (session)</h2>
+        <div id="list"></div>
+      </div>
+      <div id="st" class="status"></div>
+    </main>
+    <script src="/static/app.js"></script>
+    <script>
+      async function renderList() {
+        const s = await loadSession();
+        const samples = (s.npc && s.npc.samples) || [];
+        const el = document.getElementById("list");
+        if (!samples.length) {
+          el.innerHTML = "<p class='status'>No samples yet.</p>";
+          return;
+        }
+        let h = "<table><thead><tr><th>Name</th><th>Summary</th><th>id</th><th></th></tr></thead><tbody>";
+        for (const n of samples) {
+          const sum = (n.sheet && n.sheet.summary) || "";
+          h +=
+            "<tr><td>" +
+            n.name +
+            "</td><td>" +
+            sum +
+            "</td><td><code>" +
+            n.npc_id +
+            "</code></td><td><button class='secondary' data-del='" +
+            n.npc_id +
+            "'>Remove</button></td></tr>";
+        }
+        h += "</tbody></table>";
+        el.innerHTML = h;
+        el.querySelectorAll("[data-del]").forEach((b) => {
+          b.onclick = async () => {
+            await apiDelete("/api/npc/samples/" + encodeURIComponent(b.getAttribute("data-del")));
+            await renderList();
+          };
+        });
+      }
+
+      document.getElementById("save_tpl").onclick = async () => {
+        try {
+          const s = await loadSession();
+          s.npc = s.npc || {};
+          s.npc.accent_template = document.getElementById("accent_template").value;
+          s.npc.personality_template = document.getElementById("personality_template").value;
+          await saveSession(s);
+          setStatus(document.getElementById("st"), "Templates saved.", true);
+        } catch (e) {
+          setStatus(document.getElementById("st"), String(e), false);
+        }
+      };
+
+      document.getElementById("add_npc").onclick = async () => {
+        try {
+          await apiPost("/api/npc/samples/add", {
+            name: document.getElementById("npc_name").value,
+            role: document.getElementById("npc_role").value,
+            game_system: document.getElementById("npc_gs").value,
+          });
+          await renderList();
+          setStatus(document.getElementById("st"), "NPC added.", true);
+        } catch (e) {
+          setStatus(document.getElementById("st"), String(e), false);
+        }
+      };
+
+      loadSession()
+        .then((s) => {
+          const n = s.npc || {};
+          document.getElementById("accent_template").value = n.accent_template || "";
+          document.getElementById("personality_template").value = n.personality_template || "";
+        })
+        .then(() => renderList())
+        .catch((e) => setStatus(document.getElementById("st"), String(e), false));
+    </script>
+  </body>
+</html>

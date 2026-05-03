@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rules &amp; worldbooks</title>
+    <link rel="stylesheet" href="/static/css/style.css" />
+  </head>
+  <body>
+    <header class="top">
+      <h1>Ruleset &amp; worldbooks</h1>
+    </header>
+    <nav class="tabs">
+      <a href="/">Home</a>
+      <a href="/dm">DM</a>
+      <a href="/rules">Rules &amp; world</a>
+      <a href="/npcs">NPCs</a>
+      <a href="/characters">Characters</a>
+      <a href="/store">Store</a>
+      <a href="/shopkeeper">Shopkeeper</a>
+      <a href="/gallery">Source art</a>
+    </nav>
+    <main>
+      <div class="card">
+        <h2>Campaign &amp; rules engine slug</h2>
+        <label>Campaign name</label>
+        <input type="text" id="campaign_name" />
+        <label>Game system (folder under <code>data/rules</code> / <code>data/dm_lore</code>)</label>
+        <select id="game_system">
+          <option value="adnd2e">AD&amp;D 2e (adnd2e)</option>
+          <option value="rifts">Rifts (rifts)</option>
+          <option value="dnd5e">D&amp;D 5e (dnd5e)</option>
+          <option value="dnd35">D&amp;D 3.5 (dnd35)</option>
+        </select>
+        <label>
+          <input type="checkbox" id="include_dm_lore" /> Prefer DM lore ingest when building context
+        </label>
+        <label>
+          <input type="checkbox" id="include_rules_corpus" /> Prefer rules corpus ingest
+        </label>
+        <label>Extra notes for agents (freeform)</label>
+        <textarea id="extra_notes" placeholder="House rules, tone, banned options…"></textarea>
+      </div>
+      <div class="card">
+        <h2>Detected worldbook chunks</h2>
+        <p class="status">
+          Paths are relative to <code>data/</code>. Checked entries are stored in session for your
+          tooling / exports.
+        </p>
+        <button type="button" class="secondary" id="reload_wb">Refresh list</button>
+        <div id="wb_lists"></div>
+      </div>
+      <button type="button" id="save">Save session</button>
+      <div id="st" class="status"></div>
+    </main>
+    <script src="/static/app.js"></script>
+    <script>
+      function wbSection(title, items, selected) {
+        if (!items || !items.length)
+          return "<p class='status'>No <strong>" + title + "</strong> markdown bundles found.</p>";
+        let h = "<h3 style='margin:0.75rem 0 0.35rem;font-size:0.95rem;color:#8fd3a8'>" + title + "</h3><ul class='compact'>";
+        for (const it of items) {
+          const c = selected.includes(it.path) ? " checked" : "";
+          h +=
+            "<li><label><input type='checkbox' data-path='" +
+            it.path.replace(/'/g, "&#39;") +
+            "'" +
+            c +
+            " /> " +
+            it.name +
+            " <span class='status'>(" +
+            it.path +
+            ")</span></label></li>";
+        }
+        h += "</ul>";
+        return h;
+      }
+
+      async function loadWb() {
+        const sys = document.getElementById("game_system").value;
+        const data = await apiGet("/api/worldbooks/" + encodeURIComponent(sys));
+        const s = await loadSession();
+        const sel = (s.game && s.game.worldbooks && s.game.worldbooks.selected_paths) || [];
+        const el = document.getElementById("wb_lists");
+        el.innerHTML =
+          wbSection("DM lore", data.dm_lore, sel) + wbSection("Rules", data.rules, sel);
+      }
+
+      async function refresh() {
+        const s = await loadSession();
+        const g = s.game || {};
+        document.getElementById("campaign_name").value = g.campaign_name || "";
+        document.getElementById("game_system").value = g.system || "adnd2e";
+        const wb = g.worldbooks || {};
+        document.getElementById("include_dm_lore").checked = wb.include_dm_lore !== false;
+        document.getElementById("include_rules_corpus").checked = wb.include_rules_corpus !== false;
+        document.getElementById("extra_notes").value = wb.extra_notes || "";
+        await loadWb();
+      }
+
+      document.getElementById("reload_wb").onclick = () => loadWb().catch((e) => alert(e));
+      document.getElementById("game_system").onchange = () => loadWb().catch((e) => alert(e));
+
+      document.getElementById("save").onclick = async () => {
+        try {
+          const s = await loadSession();
+          s.game = s.game || {};
+          s.game.campaign_name = document.getElementById("campaign_name").value;
+          s.game.system = document.getElementById("game_system").value;
+          s.game.worldbooks = s.game.worldbooks || {};
+          s.game.worldbooks.include_dm_lore = document.getElementById("include_dm_lore").checked;
+          s.game.worldbooks.include_rules_corpus =
+            document.getElementById("include_rules_corpus").checked;
+          s.game.worldbooks.extra_notes = document.getElementById("extra_notes").value;
+          const paths = [];
+          document.querySelectorAll("#wb_lists input[type=checkbox][data-path]").forEach((x) => {
+            if (x.checked) paths.push(x.getAttribute("data-path"));
+          });
+          s.game.worldbooks.selected_paths = paths;
+          await saveSession(s);
+          setStatus(document.getElementById("st"), "Saved.", true);
+        } catch (e) {
+          setStatus(document.getElementById("st"), String(e), false);
+        }
+      };
+      refresh().catch((e) => setStatus(document.getElementById("st"), String(e), false));
+    </script>
+  </body>
+</html>

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DM configuration</title>
+    <link rel="stylesheet" href="/static/css/style.css" />
+  </head>
+  <body>
+    <header class="top">
+      <h1>Dungeon Master configuration</h1>
+    </header>
+    <nav class="tabs">
+      <a href="/">Home</a>
+      <a href="/dm">DM</a>
+      <a href="/rules">Rules &amp; world</a>
+      <a href="/npcs">NPCs</a>
+      <a href="/characters">Characters</a>
+      <a href="/store">Store</a>
+      <a href="/shopkeeper">Shopkeeper</a>
+      <a href="/gallery">Source art</a>
+    </nav>
+    <main>
+      <div class="card">
+        <h2>Personality &amp; delivery</h2>
+        <p class="status">These fields mirror the <code>personality</code> block passed to <code>DungeonMasterAgent</code>.</p>
+        <label>Tone</label>
+        <input type="text" id="tone" />
+        <label>Verbal tics / style</label>
+        <input type="text" id="verbal_tics" />
+        <label>Pacing</label>
+        <input type="text" id="pacing" />
+        <label>TTS delivery cues</label>
+        <input type="text" id="tts_delivery_cues" />
+        <label>Rules mode</label>
+        <select id="rules_mode">
+          <option value="strict">strict</option>
+          <option value="balanced">balanced</option>
+          <option value="narrative">narrative</option>
+        </select>
+      </div>
+      <div class="card">
+        <h2>LLM connection (optional)</h2>
+        <label>Ollama base URL</label>
+        <input type="text" id="ollama_base_url" placeholder="http://127.0.0.1:11434" />
+        <label>Model tag</label>
+        <input type="text" id="ollama_model" placeholder="qwen3.6:latest" />
+        <label>num_predict (speed hint)</label>
+        <input type="number" id="num_predict" min="32" max="8192" />
+      </div>
+      <button type="button" id="save">Save session</button>
+      <div id="st" class="status"></div>
+    </main>
+    <script src="/static/app.js"></script>
+    <script>
+      async function refresh() {
+        const s = await loadSession();
+        const d = s.dm || {};
+        document.getElementById("tone").value = d.tone || "";
+        document.getElementById("verbal_tics").value = d.verbal_tics || "";
+        document.getElementById("pacing").value = d.pacing || "";
+        document.getElementById("tts_delivery_cues").value = d.tts_delivery_cues || "";
+        document.getElementById("rules_mode").value = d.rules_mode || "balanced";
+        document.getElementById("ollama_base_url").value = d.ollama_base_url || "";
+        document.getElementById("ollama_model").value = d.ollama_model || "";
+        document.getElementById("num_predict").value = d.num_predict ?? 256;
+      }
+      document.getElementById("save").onclick = async () => {
+        try {
+          const s = await loadSession();
+          s.dm = s.dm || {};
+          s.dm.tone = document.getElementById("tone").value;
+          s.dm.verbal_tics = document.getElementById("verbal_tics").value;
+          s.dm.pacing = document.getElementById("pacing").value;
+          s.dm.tts_delivery_cues = document.getElementById("tts_delivery_cues").value;
+          s.dm.rules_mode = document.getElementById("rules_mode").value;
+          s.dm.ollama_base_url = document.getElementById("ollama_base_url").value;
+          s.dm.ollama_model = document.getElementById("ollama_model").value;
+          s.dm.num_predict = parseInt(document.getElementById("num_predict").value, 10) || 256;
+          await saveSession(s);
+          setStatus(document.getElementById("st"), "Saved.", true);
+        } catch (e) {
+          setStatus(document.getElementById("st"), String(e), false);
+        }
+      };
+      refresh().catch((e) => setStatus(document.getElementById("st"), String(e), false));
+    </script>
+  </body>
+</html>

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Source materials</title>
+    <link rel="stylesheet" href="/static/css/style.css" />
+  </head>
+  <body>
+    <header class="top">
+      <h1>Source materials from <code>data/originals</code></h1>
+    </header>
+    <nav class="tabs">
+      <a href="/">Home</a>
+      <a href="/dm">DM</a>
+      <a href="/rules">Rules &amp; world</a>
+      <a href="/npcs">NPCs</a>
+      <a href="/characters">Characters</a>
+      <a href="/store">Store</a>
+      <a href="/shopkeeper">Shopkeeper</a>
+      <a href="/gallery">Source art</a>
+    </nav>
+    <main>
+      <p class="status">
+        Files are served read-only from your repo’s <code>data/originals</code> tree. PDFs and HTML
+        use an embedded viewer (browser-dependent). Large PDFs may load slowly.
+      </p>
+      <p id="root" class="status"></p>
+      <div class="gallery-toolbar">
+        <label for="filter" style="margin: 0; color: var(--muted)">Filter</label>
+        <input type="search" id="filter" placeholder="filename or path…" />
+        <button type="button" class="secondary" id="reload">Reload list</button>
+      </div>
+      <div id="grid" class="gallery-grid"></div>
+      <div id="st" class="status"></div>
+    </main>
+    <script src="/static/app.js"></script>
+    <script>
+      let assets = [];
+
+      function extKind(ext) {
+        if ([".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg"].includes(ext)) return "image";
+        if (ext === ".pdf") return "pdf";
+        if (ext === ".html" || ext === ".htm") return "html";
+        return "other";
+      }
+
+      function tile(a) {
+        const kind = extKind(a.ext);
+        const t = document.createElement("article");
+        t.className = "gallery-tile";
+        const h = document.createElement("header");
+        h.textContent = a.name;
+        if (kind === "pdf") {
+          const b = document.createElement("span");
+          b.className = "badge-pdf";
+          b.textContent = "PDF";
+          h.appendChild(b);
+        }
+        t.appendChild(h);
+
+        const prev = document.createElement("div");
+        prev.className = "preview";
+        if (kind === "image") {
+          const img = document.createElement("img");
+          img.src = a.url;
+          img.alt = a.name;
+          img.loading = "lazy";
+          prev.appendChild(img);
+        } else if (kind === "pdf" || kind === "html") {
+          const iframe = document.createElement("iframe");
+          iframe.title = a.name;
+          iframe.src = a.url;
+          iframe.loading = "lazy";
+          prev.appendChild(iframe);
+        } else {
+          prev.innerHTML = "<span class='status'>No inline preview</span>";
+        }
+        t.appendChild(prev);
+
+        const foot = document.createElement("footer");
+        foot.innerHTML =
+          '<a href="' +
+          a.url +
+          '" target="_blank" rel="noopener">Open in new tab</a>' +
+          '<span class="status">' +
+          a.category +
+          "</span>";
+        t.appendChild(foot);
+        return t;
+      }
+
+      function render() {
+        const q = document.getElementById("filter").value.trim().toLowerCase();
+        const grid = document.getElementById("grid");
+        grid.innerHTML = "";
+        for (const a of assets) {
+          if (q && !a.relpath.toLowerCase().includes(q) && !a.name.toLowerCase().includes(q))
+            continue;
+          grid.appendChild(tile(a));
+        }
+      }
+
+      async function load() {
+        try {
+          const data = await apiGet("/api/originals");
+          document.getElementById("root").textContent = "Root: " + data.root;
+          assets = data.assets || [];
+          render();
+          setStatus(document.getElementById("st"), assets.length + " file(s) listed.", true);
+        } catch (e) {
+          setStatus(document.getElementById("st"), String(e), false);
+        }
+      }
+
+      document.getElementById("filter").oninput = render;
+      document.getElementById("reload").onclick = load;
+      load();
+    </script>
+  </body>
+</html>

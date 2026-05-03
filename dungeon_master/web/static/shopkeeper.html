@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Shopkeeper</title>
+    <link rel="stylesheet" href="/static/css/style.css" />
+  </head>
+  <body>
+    <header class="top">
+      <h1>Shopkeeper &amp; barter</h1>
+    </header>
+    <nav class="tabs">
+      <a href="/">Home</a>
+      <a href="/dm">DM</a>
+      <a href="/rules">Rules &amp; world</a>
+      <a href="/npcs">NPCs</a>
+      <a href="/characters">Characters</a>
+      <a href="/store">Store</a>
+      <a href="/shopkeeper">Shopkeeper</a>
+      <a href="/gallery">Source art</a>
+    </nav>
+    <main>
+      <div class="card">
+        <h2>Shopkeeper profile (session)</h2>
+        <div class="row">
+          <div>
+            <label>Name</label>
+            <input type="text" id="sk_name" />
+          </div>
+          <div>
+            <label>Tagline</label>
+            <input type="text" id="sk_tag" />
+          </div>
+          <div>
+            <label>Charm / reputation bonus (adds to buy rate)</label>
+            <input type="number" id="sk_charm" step="0.01" />
+          </div>
+        </div>
+        <button type="button" id="save_sk">Save shopkeeper</button>
+        <button type="button" class="secondary" id="reset_rate">Reset buy rate to minimum</button>
+      </div>
+      <div class="card">
+        <h2>Sell treasure</h2>
+        <label>Character</label>
+        <select id="pc_pick"></select>
+        <label>Inventory line (exact string)</label>
+        <select id="inv_pick"></select>
+        <label>Declared value (gp, your appraisal)</label>
+        <input type="number" id="declared" value="25" min="1" step="1" />
+        <button type="button" id="appraise">Appraise</button>
+        <pre id="appr_out" class="log"></pre>
+        <label>Your ask (gp)</label>
+        <input type="number" id="ask_gp" min="1" step="1" />
+        <button type="button" id="barter">Propose sale</button>
+        <pre id="barter_out" class="log"></pre>
+      </div>
+      <div id="st" class="status"></div>
+    </main>
+    <script src="/static/app.js"></script>
+    <script>
+      async function loadInv() {
+        const s = await loadSession();
+        const id = document.getElementById("pc_pick").value;
+        const p = (s.party || []).find((x) => x.character_id === id);
+        const sel = document.getElementById("inv_pick");
+        sel.innerHTML = "";
+        for (const line of (p && p.sheet && p.sheet.inventory) || []) {
+          const o = document.createElement("option");
+          o.value = line;
+          o.textContent = line;
+          sel.appendChild(o);
+        }
+      }
+
+      async function refresh() {
+        const s = await loadSession();
+        const sk = s.shopkeeper || {};
+        document.getElementById("sk_name").value = sk.name || "";
+        document.getElementById("sk_tag").value = sk.tagline || "";
+        document.getElementById("sk_charm").value = sk.charm_bonus ?? 0;
+        const sel = document.getElementById("pc_pick");
+        sel.innerHTML = "";
+        for (const p of s.party || []) {
+          const o = document.createElement("option");
+          o.value = p.character_id;
+          o.textContent = p.name;
+          sel.appendChild(o);
+        }
+        await loadInv();
+      }
+
+      document.getElementById("pc_pick").onchange = () => loadInv().catch(() => {});
+
+      document.getElementById("save_sk").onclick = async () => {
+        try {
+          const s = await loadSession();
+          s.shopkeeper = s.shopkeeper || {};
+          s.shopkeeper.name = document.getElementById("sk_name").value;
+          s.shopkeeper.tagline = document.getElementById("sk_tag").value;
+          s.shopkeeper.charm_bonus = parseFloat(document.getElementById("sk_charm").value) || 0;
+          await saveSession(s);
+          setStatus(document.getElementById("st"), "Shopkeeper saved.", true);
+        } catch (e) {
+          setStatus(document.getElementById("st"), String(e), false);
+        }
+      };
+
+      document.getElementById("reset_rate").onclick = async () => {
+        try {
+          await apiPost("/api/shopkeeper/reset-rate", {});
+          setStatus(document.getElementById("st"), "Buy rate reset.", true);
+        } catch (e) {
+          setStatus(document.getElementById("st"), String(e), false);
+        }
+      };
+
+      document.getElementById("appraise").onclick = async () => {
+        try {
+          const cid = document.getElementById("pc_pick").value;
+          const line = document.getElementById("inv_pick").value;
+          const d = parseFloat(document.getElementById("declared").value) || 1;
+          const out = await apiPost("/api/shopkeeper/appraise", {
+            character_id: cid,
+            inventory_line: line,
+            declared_value_gp: d,
+          });
+          document.getElementById("appr_out").textContent = JSON.stringify(out, null, 2);
+          document.getElementById("ask_gp").value = out.offer_gp;
+        } catch (e) {
+          document.getElementById("appr_out").textContent = String(e);
+        }
+      };
+
+      document.getElementById("barter").onclick = async () => {
+        try {
+          const cid = document.getElementById("pc_pick").value;
+          const line = document.getElementById("inv_pick").value;
+          const d = parseFloat(document.getElementById("declared").value) || 1;
+          const ask = parseInt(document.getElementById("ask_gp").value, 10) || 1;
+          const out = await apiPost("/api/shopkeeper/barter", {
+            character_id: cid,
+            inventory_line: line,
+            declared_value_gp: d,
+            player_ask_gp: ask,
+          });
+          document.getElementById("barter_out").textContent =
+            out.message + "\n\n" + JSON.stringify(out, null, 2);
+          if (out.paid_gp > 0) await refresh();
+        } catch (e) {
+          document.getElementById("barter_out").textContent = String(e);
+        }
+      };
+
+      refresh().catch((e) => setStatus(document.getElementById("st"), String(e), false));
+    </script>
+  </body>
+</html>
