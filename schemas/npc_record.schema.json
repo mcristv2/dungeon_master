@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dungeon-master.local/schemas/npc_record.schema.json",
+  "title": "SavedNPCRecord",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["npc_id", "name", "sheet"],
+  "properties": {
+    "npc_id": { "type": "string", "minLength": 1 },
+    "name": { "type": "string" },
+    "status": {
+      "type": "string",
+      "enum": ["active", "background", "dead", "offscreen"]
+    },
+    "voice_notes": { "type": "object" },
+    "sheet": { "type": "object" },
+    "saved_at": { "type": "string", "format": "date-time" }
+  }
+}

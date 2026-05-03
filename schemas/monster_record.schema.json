@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dungeon-master.local/schemas/monster_record.schema.json",
+  "title": "SavedMonsterRecord",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["monster_id", "name", "game_system", "statistics"],
+  "properties": {
+    "monster_id": { "type": "string", "minLength": 1 },
+    "name": { "type": "string" },
+    "game_system": { "type": "string", "enum": ["adnd2e", "rifts"] },
+    "template_id": { "type": "string" },
+    "background": { "type": "string" },
+    "statistics": { "type": "object" },
+    "abilities": { "type": "array", "items": { "type": "string" } },
+    "tactics": { "type": "string" },
+    "treasure_notes": { "type": ["string", "null"] },
+    "saved_at": { "type": "string", "format": "date-time" }
+  }
+}
