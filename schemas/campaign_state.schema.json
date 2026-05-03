@@ -1,0 +1,365 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dungeon-master.local/schemas/campaign_state.schema.json",
+  "title": "CampaignState",
+  "description": "Canonical save-game document for the Langflow dungeon master. Bump schema_version when breaking structure.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "game_system",
+    "campaign",
+    "party",
+    "npcs",
+    "world",
+    "threads",
+    "dm",
+    "session"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Increment when incompatible changes are made to this document shape."
+    },
+    "game_system": {
+      "type": "string",
+      "enum": ["adnd2e", "rifts"],
+      "description": "Active ruleset for this campaign save."
+    },
+    "campaign": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "rules_mode"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Stable campaign identifier (e.g. UUID or slug)."
+        },
+        "name": {
+          "type": "string",
+          "description": "Human-readable campaign title."
+        },
+        "rules_mode": {
+          "type": "string",
+          "enum": ["strict", "balanced", "narrative"]
+        },
+        "notes": {
+          "type": "string",
+          "description": "Player-facing or GM campaign notes."
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 when the campaign record was first created."
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 when this save was last written."
+        }
+      }
+    },
+    "party": {
+      "type": "array",
+      "description": "Player characters in the active party.",
+      "items": { "$ref": "#/$defs/playerCharacter" }
+    },
+    "npcs": {
+      "type": "array",
+      "description": "NPCs the DM is tracking; may include off-screen entries.",
+      "items": { "$ref": "#/$defs/nonPlayerCharacter" }
+    },
+    "world": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["locations", "factions", "clocks"],
+      "properties": {
+        "locations": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/location" }
+        },
+        "factions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/faction" }
+        },
+        "clocks": {
+          "type": "array",
+          "description": "Countdown or progress tracks (e.g. faction tension, invasion).",
+          "items": { "$ref": "#/$defs/clock" }
+        }
+      }
+    },
+    "threads": {
+      "type": "array",
+      "description": "Open plot threads, quests, mysteries.",
+      "items": { "$ref": "#/$defs/plotThread" }
+    },
+    "dm": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["secrets", "pending_revelations", "scratch"],
+      "properties": {
+        "secrets": {
+          "type": "array",
+          "description": "GM-only facts. Client UI should not expose to players.",
+          "items": { "$ref": "#/$defs/dmSecret" }
+        },
+        "pending_revelations": {
+          "type": "array",
+          "description": "Planned reveals or consequences not yet shown.",
+          "items": { "type": "string" }
+        },
+        "scratch": {
+          "type": "object",
+          "description": "Arbitrary GM JSON (roll tables scratchpad, etc.).",
+          "additionalProperties": true
+        }
+      }
+    },
+    "session": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "last_scene_summary",
+        "current_scene_id",
+        "turn_log_tail",
+        "active_speaker_character_id"
+      ],
+      "properties": {
+        "last_scene_summary": {
+          "type": "string",
+          "description": "Short recap for restore and context injection."
+        },
+        "current_scene_id": {
+          "type": "string",
+          "description": "Identifier linking to current fiction beat or location; may be empty at start."
+        },
+        "turn_log_tail": {
+          "type": "array",
+          "description": "Recent structured log lines (optional; keep small).",
+          "items": { "$ref": "#/$defs/turnLogEntry" },
+          "maxItems": 200
+        },
+        "active_speaker_character_id": {
+          "type": ["string", "null"],
+          "description": "Last known speaking PC character_id, if any."
+        }
+      }
+    }
+  },
+  "$defs": {
+    "gameSystemSheet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["game_system", "summary", "extensions"],
+      "properties": {
+        "game_system": {
+          "type": "string",
+          "enum": ["adnd2e", "rifts"]
+        },
+        "summary": {
+          "type": "string",
+          "description": "One-line mechanical + concept summary for LLM context."
+        },
+        "stats": {
+          "type": "object",
+          "description": "Normalized core stats if extracted (HP, AC, etc.).",
+          "additionalProperties": true
+        },
+        "inventory": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "conditions": {
+          "type": "array",
+          "description": "Status effects, wounds, ongoing spell effects.",
+          "items": { "type": "string" }
+        },
+        "extensions": {
+          "type": "object",
+          "description": "Full system-specific sheet (classes, skills, spells, gear detail).",
+          "additionalProperties": true
+        }
+      }
+    },
+    "voiceNotes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["accent", "personality_cues"],
+      "properties": {
+        "accent": {
+          "type": "string",
+          "description": "Dialect / speech direction for NPC actor (keep intelligible)."
+        },
+        "personality_cues": {
+          "type": "string",
+          "description": "Rhythm, verbal tics, vocabulary level."
+        },
+        "tts_voice_id": {
+          "type": ["string", "null"],
+          "description": "Voice routing for Coqui XTTS: path to reference speaker WAV, or a registry key that resolves to reference audio / cached conditioning latents."
+        }
+      }
+    },
+    "playerCharacter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["character_id", "name", "sheet"],
+      "properties": {
+        "character_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Stable id used in API (speaker_character_id)."
+        },
+        "player_label": {
+          "type": "string",
+          "description": "Real-world player name or handle."
+        },
+        "name": {
+          "type": "string",
+          "description": "Character name."
+        },
+        "portrait_uri": {
+          "type": ["string", "null"],
+          "description": "URL or file path to generated portrait."
+        },
+        "sheet": { "$ref": "#/$defs/gameSystemSheet" }
+      }
+    },
+    "nonPlayerCharacter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["npc_id", "name", "status", "sheet"],
+      "properties": {
+        "npc_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "background", "dead", "offscreen"]
+        },
+        "last_known_location_id": {
+          "type": "string",
+          "description": "References world.locations[].id when set."
+        },
+        "portrait_uri": {
+          "type": ["string", "null"]
+        },
+        "relationships": {
+          "type": "object",
+          "description": "Map of character_id -> relationship note.",
+          "additionalProperties": { "type": "string" }
+        },
+        "voice_notes": {
+          "$ref": "#/$defs/voiceNotes"
+        },
+        "sheet": { "$ref": "#/$defs/gameSystemSheet" }
+      }
+    },
+    "location": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "name": { "type": "string" },
+        "summary": { "type": "string" },
+        "tags": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "faction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "name": { "type": "string" },
+        "attitude_to_party": { "type": "string" },
+        "notes": { "type": "string" }
+      }
+    },
+    "clock": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "segments", "filled"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "label": { "type": "string" },
+        "segments": { "type": "integer", "minimum": 1 },
+        "filled": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "plotThread": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "status"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "title": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["open", "resolved", "stalled"]
+        },
+        "summary": { "type": "string" },
+        "linked_npc_ids": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "linked_location_ids": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "dmSecret": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "text"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "text": { "type": "string" },
+        "tags": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "turnLogEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["at", "kind", "text"],
+      "properties": {
+        "at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the entry was recorded."
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["dm", "player", "system", "npc"]
+        },
+        "speaker_character_id": {
+          "type": "string",
+          "description": "Set when kind is player or npc."
+        },
+        "npc_id": {
+          "type": "string",
+          "description": "Set when kind is npc."
+        },
+        "text": {
+          "type": "string",
+          "description": "Utterance or narration snippet."
+        }
+      }
+    }
+  }
+}

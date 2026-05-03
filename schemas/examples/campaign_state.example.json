@@ -1,0 +1,141 @@
+{
+  "schema_version": 1,
+  "game_system": "adnd2e",
+  "campaign": {
+    "id": "camp_demo_001",
+    "name": "The Broken Seal",
+    "rules_mode": "balanced",
+    "notes": "Starts in Greyhawk borderlands.",
+    "created_at": "2026-04-30T12:00:00Z",
+    "updated_at": "2026-04-30T14:30:00Z"
+  },
+  "party": [
+    {
+      "character_id": "pc_mira",
+      "player_label": "Alex",
+      "name": "Mira Copperhill",
+      "portrait_uri": null,
+      "sheet": {
+        "game_system": "adnd2e",
+        "summary": "Human thief 4; specialist in recon; wary of magic.",
+        "stats": {
+          "hp_current": 18,
+          "hp_max": 18,
+          "ac": 6,
+          "thac0_melee": 19
+        },
+        "inventory": ["short sword", "thieves' tools", "cloak of elvenkind"],
+        "conditions": [],
+        "extensions": {
+          "class": "thief",
+          "level": 4,
+          "alignment": "N",
+          "proficiencies": ["rope use", "disguise"],
+          "xp": 22000
+        }
+      }
+    }
+  ],
+  "npcs": [
+    {
+      "npc_id": "npc_griselda",
+      "name": "Griselda Ashford",
+      "status": "active",
+      "last_known_location_id": "loc_crossroads_inn",
+      "portrait_uri": null,
+      "relationships": {
+        "pc_mira": "Suspicious; thinks Mira stole from the guild."
+      },
+      "voice_notes": {
+        "accent": "Formal, clipped city speech; soft R on vowels.",
+        "personality_cues": "Short sentences; asks pointed questions; never wastes a word.",
+        "tts_voice_id": null
+      },
+      "sheet": {
+        "game_system": "adnd2e",
+        "summary": "Innkeeper, ex-adventurer, connected to local thieves' guild.",
+        "stats": {
+          "hp_current": 12,
+          "hp_max": 12,
+          "ac": 10
+        },
+        "inventory": [],
+        "conditions": [],
+        "extensions": {
+          "role": "innkeeper",
+          "hidden_class": "fighter",
+          "level_hint": 3
+        }
+      }
+    }
+  ],
+  "world": {
+    "locations": [
+      {
+        "id": "loc_crossroads_inn",
+        "name": "The Crossroads Inn",
+        "summary": "Two-story inn on a trade road; common room busy at night.",
+        "tags": ["inn", "safe_house_candidate"]
+      }
+    ],
+    "factions": [
+      {
+        "id": "fac_river_guild",
+        "name": "River Guild",
+        "attitude_to_party": "Unknown",
+        "notes": "Smuggling ring; Griselda has ties."
+      }
+    ],
+    "clocks": [
+      {
+        "id": "clk_guild_heat",
+        "label": "Guild suspicion toward outsiders",
+        "segments": 6,
+        "filled": 2
+      }
+    ]
+  },
+  "threads": [
+    {
+      "id": "thr_missing_courier",
+      "title": "The missing courier",
+      "status": "open",
+      "summary": "A package never arrived; guild blames strangers.",
+      "linked_npc_ids": ["npc_griselda"],
+      "linked_location_ids": ["loc_crossroads_inn"]
+    }
+  ],
+  "dm": {
+    "secrets": [
+      {
+        "id": "sec_courier_truth",
+        "text": "The courier was bought off; the package is in the inn cellar.",
+        "tags": ["thread:thr_missing_courier"]
+      }
+    ],
+    "pending_revelations": [
+      "Footprints near the cellar door if players search the yard."
+    ],
+    "scratch": {
+      "last_initiative": null
+    }
+  },
+  "session": {
+    "last_scene_summary": "Evening at the Crossroads Inn. Mira just sat down near the fire; Griselda is watching from the bar.",
+    "current_scene_id": "scene_inn_evening_01",
+    "turn_log_tail": [
+      {
+        "at": "2026-04-30T14:28:00Z",
+        "kind": "dm",
+        "text": "The common room smells of ale and roast meat. Rain taps the shutters."
+      },
+      {
+        "at": "2026-04-30T14:29:00Z",
+        "kind": "player",
+        "speaker_character_id": "pc_mira",
+        "text": "I find a seat where I can see both doors and keep my pack in reach."
+      }
+    ],
+    "active_speaker_character_id": "pc_mira"
+  }
+}

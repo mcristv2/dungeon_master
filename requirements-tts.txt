@@ -1,0 +1,9 @@
+# Coqui TTS / XTTS — optional stack for local NPC speech.
+# Install PyTorch for your OS/CUDA first: https://pytorch.org/get-started/locally/
+# Then see: https://github.com/coqui-ai/TTS#installation
+#
+# Example (verify versions against Coqui docs before pinning in production):
+#   pip install torch torchaudio
+#   pip install TTS
+#
+# This file intentionally does not pin TTS/torch here (platform-specific).
