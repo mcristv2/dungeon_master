@@ -1,0 +1,107 @@
+"""Dungeon Master orchestration: scene narration, personality, rules consult, dice, TTS."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+from dungeon_master.dice import DiceError, roll
+from dungeon_master.tts import TTSProcessor
+
+if TYPE_CHECKING:
+    from dungeon_master.ollama_client import OllamaClient
+    from dungeon_master.rules_engine import RulesEngine
+
+
+class DungeonMasterAgent:
+    """
+    The DM uses a dedicated ``personality`` block (tone, verbal tics, pacing) both in the LLM system
+    prompt and as optional cues echoed into TTS — same pattern as NPCs: LLM shapes *words*, TTS *voice*.
+    """
+
+    def __init__(
+        self,
+        client: OllamaClient,
+        *,
+        personality: dict[str, Any],
+        rules_engine: RulesEngine | None = None,
+        tts: TTSProcessor | None = None,
+        game_system: str = "adnd2e",
+        rules_mode: str = "balanced",
+    ) -> None:
+        self.client = client
+        self.personality = personality
+        self.rules_engine = rules_engine
+        self.tts = tts
+        self.game_system = game_system
+        self.rules_mode = rules_mode
+
+    def _dm_system_prompt(self) -> str:
+        tone = self.personality.get("tone", "warm, fair, slightly dramatic")
+        quirks = self.personality.get("verbal_tics", "second-person address, vivid sensory detail")
+        pacing = self.personality.get("pacing", "keep scenes moving; clarify when players are stuck")
+        tts_cues = self.personality.get(
+            "tts_delivery_cues",
+            "slightly slower on revelations; crisp for combat calls",
+        )
+        return f"""You are the Dungeon Master for a tabletop RPG (system: {self.game_system}, \
+rules_mode: {self.rules_mode}).
+
+Personality:
+- Tone: {tone}
+- Style: {quirks}
+- Pacing: {pacing}
+- When speaking aloud (TTS), delivery hints: {tts_cues}
+
+You describe environments fairly, adjudicate actions, and call for rolls when outcomes are uncertain.
+If asked for a strict rules citation and you are unsure, say you will consult reference material \
+(rules helper) rather than inventing numbers.
+
+Keep responses focused; offer clear prompts when you need player intent."""
+
+    def narrate(
+        self,
+        player_message: str,
+        *,
+        session_context: str = "",
+        speak: bool = False,
+    ) -> tuple[str, Path | None]:
+        """Main DM reply. Set ``speak`` to push narration through TTS using ``dm_tts_voice_id``."""
+        parts = [player_message.strip()]
+        if session_context.strip():
+            parts.insert(0, f"Session context:\n{session_context}")
+        user = "\n\n".join(parts)
+
+        text = self.client.chat(
+            [{"role": "user", "content": user}],
+            system=self._dm_system_prompt(),
+            temperature=0.75,
+        ).strip()
+
+        if not speak or self.tts is None:
+            return text, None
+
+        vk = self.personality.get("dm_tts_voice_id")
+        if isinstance(vk, str):
+            vk = vk or None
+        path = self.tts.speak(
+            text,
+            voice_key=vk,
+            speaker_id="dm",
+        )
+        return text, path
+
+    def consult_rules(self, question: str) -> str:
+        if self.rules_engine is None:
+            return "(rules engine not configured)"
+        return self.rules_engine.answer(
+            question,
+            game_system=self.game_system,
+            rules_mode=self.rules_mode,
+        )
+
+    def roll_dice(self, expression: str) -> str:
+        try:
+            return roll(expression).summary
+        except DiceError as e:
+            return f"Dice error: {e}"
